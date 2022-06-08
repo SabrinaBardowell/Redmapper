@@ -6,9 +6,10 @@ from astropy.io import fits
 from astropy.table import Table
 from astropy.table import Column
 
-redmapper_data = fits.open("redmapper_catalog.fits")
+redmapper_data = fits.open("data_files/redmapper_catalog.fits")
 redmapper_table = Table(redmapper_data[1].data)
-#print(redmapper_table.columns)
+#print(redmapper_table)
+#print(redmapper_data[0].header)
 
 names = []
 actual_columns = []

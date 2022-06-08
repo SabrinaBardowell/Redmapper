@@ -7,6 +7,7 @@ import astropy
 from astropy.io import ascii
 from astropy.table import vstack
 
+#----------------------------------------------------------------------------------
 # Define Adam's function to flatten coordinates
 # Given a “center” with coordinates (ra0, dec0) and an object with coordinates (ra1, dec1),
 # this function returns the flattened displacement in x and y of the object at (ra1, dec1) from the center at (ra0, dec0).
@@ -42,11 +43,15 @@ def flatten(ra0,dec0,ra1,dec1):
     return (x,y,angle)
 
 flatten(10.566133, 0.845493, 10.58121, 0.8550556)
+#----------------------------------------------------------------------------------
+#Read in data table in csv format
+#Use function to choose which cluster to access
 
-data = ascii.read('redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+#data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
 
-data_table = []
+'''data_table = []
 for tbl in data:
+    #print(tbl)
     ID1 = tbl['ID'] == 1
     if np.count_nonzero(ID1):
         data_table.append(tbl[ID1])
@@ -54,5 +59,97 @@ for tbl in data:
 data_tables = vstack(data_table)
 
 print(data_tables.colnames)
-print(data_tables[0:2])
+print(data_tables[0:2])'''
+
+def choose_cluster(id):
+    data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+    data_table = []
+    for tbl in data:
+        #print(id)
+        IDV = tbl['ID'] == id
+        
+        if np.count_nonzero(IDV) > 0:
+            data_table.append(tbl[IDV])
+
+    if bool(data_table)==True:
+        data_tables = vstack(data_table)
+        #print(data_tables[0:2])
+        return data_tables
+    else:
+        print("What, no cluster?")
+    
+#Indent these
+#print(data_tables.colnames)
+#print(data_tables[0:2])
+#return data_tables
+
+#data_tables = choose_cluster(5)
+
+#----------------------------------------------------------------------------------
+#Find an R=0 in each cluster
+#Define function to identify host of a given cluster
+
+host_list = []
+'''def find_host(id):
+    for i, dummy in enumerate(data_tables['ID']):
+        if data_tables['R'][i] == 0.0:
+            print(data_tables[i])
+            host_list.append(data_tables[i])'''
+
+def find_host(id):
+    #print(data_tables['ID']==id)
+    for i, dummy in enumerate(data_tables['ID']==id):
+        #print(i, dummy)
+        #print(data_tables['R'][i])
+        if data_tables['R'][i] == 0.0:
+            #print(data_tables[i])
+            host_list.append(data_tables[i])
+            return True
+
+
+#----------------------------------------------------------------------------------
+#Sanity Check
+'''
+for clusterid in range(1,26111):
+    #print(clusterid)
+    data_tables = choose_cluster(clusterid)
+    if bool(data_tables) != False:
+        if find_host(clusterid) != True:
+            print(clusterid, "no host found")
+    else:
+        print(clusterid, "no clster found")
+        continue
+'''
+#-----------------------------------------------------------------------------------
+#flatten a cluster
+
+#First find cluster with small number of satellites
+def small_cluster(satellite_num):
+    data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+    print(np.shape(data))
+    data_table = []
+    for tbl in data:
+        for id in range(1, 26111):
+            #print(id)
+            IDV = tbl['ID'] == id
+            #print(np.count_nonzero(IDV))
+            if np.count_nonzero(IDV) < satellite_num and np.count_nonzero(IDV) != 0:
+                #data_table.append(tbl[IDV])
+                #data_tables = vstack(data_table)
+                return id
+                break
+            else:
+                continue
+small_id = small_cluster(20)
+#Then find the host galaxy
+data_tables = choose_cluster(small_id)
+find_host(small_id)
+
+print(host_list)
+#now create data point by running the flatten function
+print('this should be one RA number')
+print(data_tables[:].columns['RA'])
+flatten_coord = flatten(host_list["RA"], host_list["DEC"], data_tables[0]["RA"], data_tables[0]["DEC"])
+print(flatten_coord)
+#Then plot them as data point on an ra vs dec graph
 
