@@ -7,6 +7,8 @@ import astropy
 from astropy.io import ascii
 from astropy.table import vstack
 from astropy.table import QTable, Table, Column
+from matplotlib.pyplot import figure
+import mpld3
 
 #----------------------------------------------------------------------------------
 # Define Adam's function to flatten coordinates
@@ -162,3 +164,12 @@ for k, dummy in enumerate(data_tables):
 #print(flatten_coord)
 #Then plot them as data point on an ra vs dec graph
 
+fig = figure()
+ax = fig.gca()
+ax.scatter(ra, dec)
+ax.set_title("num 4012, name RMJ214907.9+042547.8")
+ax.set_xlabel("RA")
+ax.set_ylabel("DEC")
+ax.annotate("host", (0,0))
+
+mpld3.show(fig)
