@@ -6,6 +6,7 @@ import numpy as np
 import astropy
 from astropy.io import ascii
 from astropy.table import vstack
+from astropy.table import QTable, Table, Column
 
 #----------------------------------------------------------------------------------
 # Define Adam's function to flatten coordinates
@@ -89,7 +90,7 @@ def choose_cluster(id):
 #Find an R=0 in each cluster
 #Define function to identify host of a given cluster
 
-host_list = []
+#host_list = Table()
 '''def find_host(id):
     for i, dummy in enumerate(data_tables['ID']):
         if data_tables['R'][i] == 0.0:
@@ -103,8 +104,9 @@ def find_host(id):
         #print(data_tables['R'][i])
         if data_tables['R'][i] == 0.0:
             #print(data_tables[i])
-            host_list.append(data_tables[i])
-            return True
+            host_list = (data_tables[i])
+            #print("within function", host_list)
+            return host_list
 
 
 #----------------------------------------------------------------------------------
@@ -143,13 +145,20 @@ def small_cluster(satellite_num):
 small_id = small_cluster(20)
 #Then find the host galaxy
 data_tables = choose_cluster(small_id)
-find_host(small_id)
+host_list = find_host(small_id)
 
 print(host_list)
 #now create data point by running the flatten function
-print('this should be one RA number')
-print(data_tables[:].columns['RA'])
-flatten_coord = flatten(host_list["RA"], host_list["DEC"], data_tables[0]["RA"], data_tables[0]["DEC"])
-print(flatten_coord)
+ra, dec, angle = [], [], []
+for k, dummy in enumerate(data_tables):
+    if host_list[1] == data_tables[k:k+1].columns["RA"]:
+        continue
+    else:
+        flatten_coord = flatten(host_list[1], host_list[2], data_tables[k:k+1].columns["RA"], data_tables[k:k+1].columns["DEC"])
+        ra.append(flatten_coord[0])
+        dec.append(flatten_coord[1])
+        angle.append(flatten_coord[2])
+
+#print(flatten_coord)
 #Then plot them as data point on an ra vs dec graph
 
