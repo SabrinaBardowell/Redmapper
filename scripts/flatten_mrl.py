@@ -10,7 +10,11 @@ from astropy.table import QTable, Table, Column
 from matplotlib.pyplot import figure
 import mpld3
 
-#----------------------------------------------------------------------------------
+#=======================================================================================================================================================================
+#DEFINE FUNCTIONS
+#=======================================================================================================================================================================
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Define Adam's function to flatten coordinates
 # Given a “center” with coordinates (ra0, dec0) and an object with coordinates (ra1, dec1),
 # this function returns the flattened displacement in x and y of the object at (ra1, dec1) from the center at (ra0, dec0).
@@ -39,20 +43,21 @@ def flatten(ra0,dec0,ra1,dec1):
     elif x<0 and y<0:
         angle=90+theta
 
-    print(f'x = {x:.20f}')
-    print(f'y = {y:.20f}')
-    print(f'position angle = {angle:.2f}\N{degree sign}')
+    #print(f'x = {x:.20f}')
+    #print(f'y = {y:.20f}')
+    #print(f'position angle = {angle:.2f}\N{degree sign}')
 
     return (x,y,angle)
 
 flatten(10.566133, 0.845493, 10.58121, 0.8550556)
-#----------------------------------------------------------------------------------
-#Read in data table in csv format
-#Use function to choose which cluster to access
 
-#data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-'''data_table = []
+#Reading in the data this way only gives me access to one iterator object at a time?
+#Try this block in new script except dont use if statement - just vstack all the data
+'''data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+
+data_table = []
 for tbl in data:
     #print(tbl)
     ID1 = tbl['ID'] == 1
@@ -65,54 +70,57 @@ print(data_tables.colnames)
 print(data_tables[0:2])'''
 
 def choose_cluster(id):
+    #give this function the cluster ID and it will return a data table with all rows of data for the satellites within the cluster
+    #Read in data table in csv format
+    #Use function to choose which cluster to access
     data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
     data_table = []
     for tbl in data:
-        #print(id)
-        IDV = tbl['ID'] == id
-        
+        IDV = tbl['ID'] == id       
         if np.count_nonzero(IDV) > 0:
             data_table.append(tbl[IDV])
 
     if bool(data_table)==True:
         data_tables = vstack(data_table)
-        #print(data_tables[0:2])
         return data_tables
+
     else:
         print("What, no cluster?")
-    
-#Indent these
-#print(data_tables.colnames)
-#print(data_tables[0:2])
-#return data_tables
 
-#data_tables = choose_cluster(5)
-
-#----------------------------------------------------------------------------------
-#Find an R=0 in each cluster
-#Define function to identify host of a given cluster
-
-#host_list = Table()
-'''def find_host(id):
-    for i, dummy in enumerate(data_tables['ID']):
-        if data_tables['R'][i] == 0.0:
-            print(data_tables[i])
-            host_list.append(data_tables[i])'''
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 def find_host(id):
-    #print(data_tables['ID']==id)
+    #Find an R=0 in each cluster
+    #Define function to identify host of a given cluster
+    #returns the row of data belonging to the host
     for i, dummy in enumerate(data_tables['ID']==id):
-        #print(i, dummy)
-        #print(data_tables['R'][i])
         if data_tables['R'][i] == 0.0:
-            #print(data_tables[i])
             host_list = (data_tables[i])
-            #print("within function", host_list)
             return host_list
 
 
-#----------------------------------------------------------------------------------
-#Sanity Check
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+def small_cluster(satellite_num):
+    #search the data for a cluster with less satellites than satellite_num
+    #returns cluster id
+    data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+    data_table = []
+    for tbl in data:
+        tbl_next = next(data, None) #The None option still doesnt run smoothly
+        for id in range(26111):
+            IDV_next = tbl_next['ID'] == id
+            IDV = tbl['ID'] == id
+            if (np.count_nonzero(IDV)+np.count_nonzero(IDV_next)) < satellite_num and np.count_nonzero(IDV) != 0:
+                return id
+                break
+            else:
+                continue
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#=======================================================================================================================================================================
+#SANITY CHECKS
+#=======================================================================================================================================================================
+
 '''
 for clusterid in range(1,26111):
     #print(clusterid)
@@ -120,56 +128,53 @@ for clusterid in range(1,26111):
     if bool(data_tables) != False:
         if find_host(clusterid) != True:
             print(clusterid, "no host found")
-    else:
-        print(clusterid, "no clster found")
-        continue
-'''
-#-----------------------------------------------------------------------------------
-#flatten a cluster
+        else:
+            print(clusterid, "no cluster found")
+            continue'''
 
-#First find cluster with small number of satellites
-def small_cluster(satellite_num):
-    data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
-    print(np.shape(data))
-    data_table = []
-    for tbl in data:
-        for id in range(1, 26111):
-            #print(id)
-            IDV = tbl['ID'] == id
-            #print(np.count_nonzero(IDV))
-            if np.count_nonzero(IDV) < satellite_num and np.count_nonzero(IDV) != 0:
-                #data_table.append(tbl[IDV])
-                #data_tables = vstack(data_table)
-                return id
-                break
-            else:
-                continue
-small_id = small_cluster(20)
-#Then find the host galaxy
+#Choose a small cluster and call for the host and the satellite data
+small_id = small_cluster(30)
 data_tables = choose_cluster(small_id)
 host_list = find_host(small_id)
 
-print(host_list)
-#now create data point by running the flatten function
+#Now create flat arrays of x and y coordinates by running the flatten function
+#Also create arrays of un-flattened RA and DEC to compare
 ra, dec, angle = [], [], []
+ra_curved, dec_curved = [], []
 for k, dummy in enumerate(data_tables):
     if host_list[1] == data_tables[k:k+1].columns["RA"]:
         continue
     else:
         flatten_coord = flatten(host_list[1], host_list[2], data_tables[k:k+1].columns["RA"], data_tables[k:k+1].columns["DEC"])
         ra.append(flatten_coord[0])
+        ra_curved.append(data_tables[k:k+1].columns["RA"])
         dec.append(flatten_coord[1])
+        dec_curved.append( data_tables[k:k+1].columns["DEC"])
         angle.append(flatten_coord[2])
 
-#print(flatten_coord)
-#Then plot them as data point on an ra vs dec graph
-
+#Then plot them as data points on an ra vs dec graph
 fig = figure()
 ax = fig.gca()
 ax.scatter(ra, dec)
-ax.set_title("num 4012, name RMJ214907.9+042547.8")
+#ax.scatter(ra_curved, dec_curved)
+ax.scatter(0,0)
 ax.set_xlabel("RA")
 ax.set_ylabel("DEC")
+#ax.scatter(host_list[1], host_list[2])
 ax.annotate("host", (0,0))
 
 mpld3.show(fig)
+
+#=======================================================================================================================================================================
+#CALCULATE MEAN RESULTANT LENGTH (MRL)
+#=======================================================================================================================================================================
+
+#MRL = sqr(C^2 + S^2)/num
+
+def MRL(phi):
+    #given an array of polar angles, with n entries, return the MRL
+    C_sqr = sum(np.cos(phi))
+    S_sqr = sum(np.sin(phi))
+    R_avg = ((C_sqr + S_sqr)^(0.5))/len(phi)
+    return R_avg
+
