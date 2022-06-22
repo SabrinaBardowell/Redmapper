@@ -133,7 +133,7 @@ for clusterid in range(1,26111):
             continue'''
 
 #Choose a small cluster and call for the host and the satellite data
-small_id = small_cluster(30)
+small_id = small_cluster(35)
 data_tables = choose_cluster(small_id)
 host_list = find_host(small_id)
 
@@ -160,7 +160,9 @@ ax.scatter(ra, dec)
 ax.scatter(0,0)
 ax.set_xlabel("RA")
 ax.set_ylabel("DEC")
+ax.grid(True, axis='both', linewidth=0.5)
 #ax.scatter(host_list[1], host_list[2])
+ax.set_title("galaxy id: " + str(small_id)+" "+ str(host_list[1])+" "+ str(host_list[2]))
 ax.annotate("host", (0,0))
 
 mpld3.show(fig)
@@ -171,10 +173,52 @@ mpld3.show(fig)
 
 #MRL = sqr(C^2 + S^2)/num
 
+R_avg = []
 def MRL(phi):
     #given an array of polar angles, with n entries, return the MRL
-    C_sqr = sum(np.cos(phi))
-    S_sqr = sum(np.sin(phi))
-    R_avg = ((C_sqr + S_sqr)^(0.5))/len(phi)
+    #C_sqr = sum(np.cos(phi))
+    #S_sqr = sum(np.sin(phi))
+    for n in phi:
+        C_sqr = 0
+        S_sqr = 0
+        C_sqr += np.cos(n)
+        S_sqr += np.sin(n)
+    #R_avg.append(((C_sqr + S_sqr)^(0.5))/len(phi)
+    #print(np.shape(phi)[0])
+    #print(C_sqr, S_sqr)
+    R_avg = ((abs(C_sqr + S_sqr))**(0.5))/(np.shape(phi)[0])
     return R_avg
+
+mrl = MRL(angle)
+print(mrl)
+
+# <><><><><><><><> Find R_bar per system:
+    
+nsaid, ang = np.loadtxt('nsaid_ang.txt', usecols=(0,1), unpack=True, dtype=float)
+
+OUTPUT = np.empty(shape=[0,1])
+
+unique_nsaids = np.unique(nsaid)
+
+for unique_nsaid in np.nditer(unique_nsaids):
+    theta_values = []
+    cos_theta_values = []
+    sin_theta_values = []
+    n=0
+                            
+    for nsa_id in np.nditer(nsaid):
+        if nsa_id == unique_nsaid:
+            theta_values.append(ang[n])
+            n += 1    
+                                                                                
+    for theta in theta_values:
+        cos_theta = np.cos(np.radians(theta))
+        cos_theta_values.append(cos_theta)
+        sin_theta = np.sin(np.radians(theta))    
+        sin_theta_values.append(sin_theta)
+                                                                                                              
+    R_bar = (np.sqrt(sum(cos_theta_values)**2 + sum(sin_theta_values)**2))/len(theta_values)
+    OUTPUT = np.append(OUTPUT, [R_bar], axis=0)
+np.savetxt('Rbar_values.txt', OUTPUT, fmt='%f')
+
 
