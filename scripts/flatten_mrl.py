@@ -121,19 +121,8 @@ def small_cluster(satellite_num):
 #SANITY CHECKS
 #=======================================================================================================================================================================
 
-'''
-for clusterid in range(1,26111):
-    #print(clusterid)
-    data_tables = choose_cluster(clusterid)
-    if bool(data_tables) != False:
-        if find_host(clusterid) != True:
-            print(clusterid, "no host found")
-        else:
-            print(clusterid, "no cluster found")
-            continue'''
-
 #Choose a small cluster and call for the host and the satellite data
-small_id = small_cluster(35)
+small_id = small_cluster(40)
 data_tables = choose_cluster(small_id)
 host_list = find_host(small_id)
 
@@ -167,31 +156,37 @@ ax.annotate("host", (0,0))
 
 mpld3.show(fig)
 
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Make a redshift multiplicity histogram
+
+'''print(data_tables['Z_SPEC'])
+
+full_set = []
+for tbl in data:
+    condition = tbl['Z_SPEC'] != -1
+    np.count_nonzero(condition)
+    full_set.append(tbl[condition])
+    full_set_z = vstack(full_set)
+
+print(data_tables.colnames)
+print(data_tables[0:2])'''
+
 #=======================================================================================================================================================================
 #CALCULATE MEAN RESULTANT LENGTH (MRL)
 #=======================================================================================================================================================================
 
-#MRL = sqr(C^2 + S^2)/num
-
 R_avg = []
 def MRL(phi):
     #given an array of polar angles, with n entries, return the MRL
-    #C_sqr = sum(np.cos(phi))
-    #S_sqr = sum(np.sin(phi))
-    for n in phi:
-        C_sqr = 0
-        S_sqr = 0
-        C_sqr += np.cos(n)
-        S_sqr += np.sin(n)
-    #R_avg.append(((C_sqr + S_sqr)^(0.5))/len(phi)
-    #print(np.shape(phi)[0])
-    #print(C_sqr, S_sqr)
-    R_avg = ((abs(C_sqr + S_sqr))**(0.5))/(np.shape(phi)[0])
+    C_sum = sum(np.cos(np.radians(phi)))
+    S_sum = sum(np.sin(np.radians(phi)))
+    R_avg = ((C_sum**2 + S_sum**2)**(0.5))/(np.shape(phi)[0])
     return R_avg
 
 mrl = MRL(angle)
 print(mrl)
 
+'''
 # <><><><><><><><> Find R_bar per system:
     
 nsaid, ang = np.loadtxt('nsaid_ang.txt', usecols=(0,1), unpack=True, dtype=float)
@@ -221,4 +216,5 @@ for unique_nsaid in np.nditer(unique_nsaids):
     OUTPUT = np.append(OUTPUT, [R_bar], axis=0)
 np.savetxt('Rbar_values.txt', OUTPUT, fmt='%f')
 
+'''
 
