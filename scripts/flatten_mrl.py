@@ -122,9 +122,9 @@ def small_cluster(satellite_num):
 #=======================================================================================================================================================================
 
 #Choose a small cluster and call for the host and the satellite data
-small_id = small_cluster(40)
-data_tables = choose_cluster(small_id)
-host_list = find_host(small_id)
+#small_id = small_cluster(40)
+data_tables = choose_cluster(1)
+host_list = find_host(1)
 
 #Now create flat arrays of x and y coordinates by running the flatten function
 #Also create arrays of un-flattened RA and DEC to compare
@@ -151,25 +151,10 @@ ax.set_xlabel("RA")
 ax.set_ylabel("DEC")
 ax.grid(True, axis='both', linewidth=0.5)
 #ax.scatter(host_list[1], host_list[2])
-ax.set_title("galaxy id: " + str(small_id)+" "+ str(host_list[1])+" "+ str(host_list[2]))
+#ax.set_title("galaxy id: " + str(small_id)+" "+ str(host_list[1])+" "+ str(host_list[2]))
 ax.annotate("host", (0,0))
 
 mpld3.show(fig)
-
-#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Make a redshift multiplicity histogram
-
-'''print(data_tables['Z_SPEC'])
-
-full_set = []
-for tbl in data:
-    condition = tbl['Z_SPEC'] != -1
-    np.count_nonzero(condition)
-    full_set.append(tbl[condition])
-    full_set_z = vstack(full_set)
-
-print(data_tables.colnames)
-print(data_tables[0:2])'''
 
 #=======================================================================================================================================================================
 #CALCULATE MEAN RESULTANT LENGTH (MRL)
@@ -218,3 +203,16 @@ np.savetxt('Rbar_values.txt', OUTPUT, fmt='%f')
 
 '''
 
+#=============================================================
+#search the data for largest cluster
+data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+satellite_num_array = []
+for tbl in data:
+    tbl_next = next(data, None) #The None option still doesnt run smoothly
+    print(tbl)
+    for id in range(26111):
+        IDV_next = tbl_next['ID'] == id
+        IDV = tbl['ID'] == id
+        satellite_num_array.append(np.count_nonzero(IDV) + np.count_nonzero(IDV_next))
+print(max(satellite_num_array))
+    

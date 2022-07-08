@@ -9,6 +9,7 @@ from astropy.table import vstack
 from astropy.table import QTable, Table, Column
 from astropy.cosmology import WMAP9 as cosmo
 from matplotlib.pyplot import figure
+import matplotlib.pyplot as plt
 import mpld3
 
 data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
@@ -19,18 +20,10 @@ for tbl in data:
     no_redshift = tbl['Z_SPEC'] == -1
     if np.count_nonzero(condition):
         full_set.append(tbl[condition])
-    numerator.append(np.count_nonzero(condition))
-    denominator.append(np.count_nonzero(no_redshift) + np.count_nonzero(condition))
-ratio = np.sum(numerator)/ np.sum(denominator)
+    #numerator.append(np.count_nonzero(condition))
+    #denominator.append(np.count_nonzero(no_redshift) + np.count_nonzero(condition))
+#ratio = np.sum(numerator)/ np.sum(denominator)
 full_set_z = vstack(full_set)
-
-'''my_var = []
-for ind_clus in range(1, 20214):
-    print(ind_clus)
-    one_cluster = full_set_z.group_by("ID")
-    print((one_cluster.groups[ind_clus][0])['Z_SPEC'])
-    my_var.append((one_cluster.groups[ind_clus][0])['Z_SPEC'])
-print(my_var)'''
 
 #distance_array = cosmo.comoving_distance(np.array([full_set_z['Z_SPEC']]))
 
@@ -39,26 +32,57 @@ cat_data = ascii.read('data_files/redmapper_catalog_table.csv', format='csv', gu
 
 cat_set, num, den = [], [], []
 for tbl in cat_data:
-    condition = tbl['Z_LAMBDA'] != -1
-    if np.count_nonzero(condition):
-        cat_set.append(tbl[condition])
+    red_exists = tbl['Z_LAMBDA'] != 0
+    condition = tbl['Z_SPEC'] != -1
+    no_redshift = tbl['Z_SPEC'] == -1
+    if np.count_nonzero(red_exists):
+        cat_set.append(tbl[red_exists])
+    num.append(np.count_nonzero(condition))
+    den.append(np.count_nonzero(no_redshift) + np.count_nonzero(condition))
+percent = 100* np.sum(num)/ np.sum(den)
 cat_set_z = vstack(cat_set)
 
-
-weight1 = np.array([1]*len(cat_set_z['Z_LAMBDA']))
-weight2 = np.array([ratio]*len(full_set_z['Z_SPEC']))
+spec = []
+for s in cat_set_z['Z_SPEC']:
+    if s > 0:
+        spec.append(s)
+    else:
+        continue
+counts, bin_edges = np.histogram(cat_set_z['Z_LAMBDA'], 20)
 
 fig = figure()
 ax = fig.gca()
-labels = ['Cluster Photo', 'Spectroscopic']
-ax.hist([cat_set_z['Z_LAMBDA'], full_set_z['Z_SPEC']], bins=20, weights = (weight1, weight2), stacked=True, label = labels)
-#ax.legend()
+labels = ['Cluster Photo', ("Spectroscopic "+ str(round(percent, 3)) + " %")]
+ax.hist([cat_set_z['Z_LAMBDA'], spec], bins= bin_edges, stacked=True, label = labels)
+#ax.hist(cat_set_z['Z_LAMBDA'],  bins=20, stacked=True, label = labels[0])
+#ax.hist(spec,  bins=20, stacked=True, label = labels[1])
+ax.legend()
+
 #ax2 = ax.twiny()
 #new_tick_locations = np.linspace(np.argmin(distance_array), np.argmax(distance_array), num = 10)
 #ax2.set_xlim(ax.get_xlim())
 #ax2.set_xticks(new_tick_locations)
 #ax2.set_xticklabels(new_tick_locations)
 #ax2.set_xlabel("Mpc")
+
+#counts, bin_edges = np.histogram(spec, 20)
+#counts_photo, bin_edges_photo = np.histogram(cat_set_z['Z_LAMBDA'], 20)
+
+mid_point = []
+for i in range(0, 20):
+    mid_point.append((bin_edges[i] + bin_edges[i+1])/2)
+
+error_array = [0] * 20 
+
+for num in range(len(cat_set_z['Z_LAMBDA'])):
+    for enum, i in enumerate(bin_edges):
+        if cat_set_z['Z_LAMBDA'][num] > i and cat_set_z['Z_LAMBDA'][num] < (i + (bin_edges[1] - bin_edges[0])):
+            error_array[enum] = error_array[enum] + cat_set_z[num]['Z_LAMBDA_ERR']
+        else:
+            continue
+
+ax.errorbar(mid_point, counts, yerr= (error_array), fmt="o", color="r", label = "Error")
+
 ax.set_xlabel("red shift")
 ax.set_ylabel("multiplicity")
 ax.set_title("Red Shift Distribution")
