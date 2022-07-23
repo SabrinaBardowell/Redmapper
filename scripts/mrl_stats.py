@@ -42,6 +42,14 @@ def flatten(ra0,dec0,ra1,dec1):
         angle=90+theta
     elif x<0 and y<0:
         angle=90+theta
+    #------------------------------------------------------------------
+    # I am adding this to Adam's code
+    #------------------------------------------------------------------
+    elif x==0:
+        angle = 0
+    elif y==0:
+        angle = 90
+    #------------------------------------------------------------------
 
     return (x,y,angle)
 
@@ -146,7 +154,7 @@ MRL_table = QTable([ID, SAT_NUM, MRL, ERROR], names=('ID', 'SAT_NUM', 'MRL', 'ER
 
 #angle = []
 
-for id_num in range(1, 50):
+for id_num in range(1, 10):
     print(id_num)
     angle = []
     cluster = choose_cluster(id_num)
@@ -167,7 +175,33 @@ for id_num in range(1, 50):
         C_sum = sum(np.cos(np.radians(np.array(angle))))
         S_sum = sum(np.sin(np.radians(np.array(angle))))
         R_avg = ((C_sum**2 + S_sum**2)**(0.5))/(np.shape(angle)[0])
-        MRL_table.add_row([id_num, sat_num, R_avg, 0])
+
+        #bootstrap
+        for n in range(len(data_rows)):
+            if data_rows[n:n+1].columns["R"] == 0:
+                data_rows.remove_rows([n,n+1])
+
+                RA_bs = np.array(data_rows.columns["RA"])
+                DEC_bs = np.array(data_rows.columns["DEC"])
+                coordinates_bs = np.array(list(zip(RA_bs, DEC_bs)))
+
+                mrl_array = []
+                #Repeat the following ~1000X
+                for x in range(5000):
+                    resample = np.random.choice(len(coordinates_bs), size = len(coordinates_bs))
+                    sample = []
+                    for i in resample:
+                        sample.append(coordinates_bs[i])
+                        #flatten and find MRL
+                        angle_stuff = []
+                    for k, dummy in enumerate(data_rows):
+                        flatten_coord = flatten(host[1], host[2], sample[k][0], sample[k][1])
+                        angle_stuff.append(flatten_coord[2])
+                    print(angle_stuff)
+                    mrl_array.append(MRL(angle_stuff))
+                    stan_dev = np.std(mrl_array)
+
+        MRL_table.add_row([id_num, sat_num, R_avg, stan_dev])
 
 #Remove the dummy rows
 MRL_table.remove_rows([0, 1])

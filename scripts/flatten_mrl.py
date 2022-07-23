@@ -45,7 +45,7 @@ def flatten(ra0,dec0,ra1,dec1):
 
     #print(f'x = {x:.20f}')
     #print(f'y = {y:.20f}')
-    #print(f'position angle = {angle:.2f}\N{degree sign}')
+    print(f'position angle = {angle:.2f}\N{degree sign}')
 
     return (x,y,angle)
 
@@ -98,6 +98,16 @@ def find_host(id):
             host_list = (data_tables[i])
             return host_list
 
+def choose_second_host(id):
+    #given the cluster id find the second most likely host galaxy
+    #'RA_CEN0', 'RA_CEN1', 'RA_CEN2', 'RA_CEN3', 'RA_CEN4', 'DEC_CEN0', 'DEC_CEN1', 'DEC_CEN2', 'DEC_CEN3', 'DEC_CEN4'
+    data = ascii.read('data_files/redmapper_catalog_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+    data_table = []
+    for tbl in data:
+        IDV = tbl['ID'] == id
+        if np.count_nonzero(IDV) > 0:
+            data_table.append(tbl[IDV])
+    return data_table
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -122,9 +132,10 @@ def small_cluster(satellite_num):
 #=======================================================================================================================================================================
 
 #Choose a small cluster and call for the host and the satellite data
-#small_id = small_cluster(40)
-data_tables = choose_cluster(1)
-host_list = find_host(1)
+small_id = small_cluster(40)
+data_tables = choose_cluster(small_id)
+host_list = find_host(small_id)
+host_two = choose_second_host(small_id)
 
 #Now create flat arrays of x and y coordinates by running the flatten function
 #Also create arrays of un-flattened RA and DEC to compare
@@ -144,15 +155,17 @@ for k, dummy in enumerate(data_tables):
 #Then plot them as data points on an ra vs dec graph
 fig = figure()
 ax = fig.gca()
-ax.scatter(ra, dec)
-#ax.scatter(ra_curved, dec_curved)
-ax.scatter(0,0)
+#ax.scatter(ra, dec)
+ax.scatter(ra_curved, dec_curved)
+#ax.scatter(0,0)
 ax.set_xlabel("RA")
 ax.set_ylabel("DEC")
 ax.grid(True, axis='both', linewidth=0.5)
-#ax.scatter(host_list[1], host_list[2])
-#ax.set_title("galaxy id: " + str(small_id)+" "+ str(host_list[1])+" "+ str(host_list[2]))
-ax.annotate("host", (0,0))
+ax.scatter(host_list[1], host_list[2], color = 'red')
+ax.scatter(host_two[0].columns["RA_CEN0"], host_two[0].columns["DEC_CEN0"], color = 'green')
+ax.set_title("galaxy id: " + str(small_id)+" "+ str(host_list[1])+" "+ str(host_list[2]))
+ax.annotate("host", (host_list[1], host_list[2]))
+ax.annotate("host 2", ((host_two[0].columns["RA_CEN0"]+1), host_two[0].columns["DEC_CEN0"]))
 
 mpld3.show(fig)
 
@@ -168,8 +181,8 @@ def MRL(phi):
     R_avg = ((C_sum**2 + S_sum**2)**(0.5))/(np.shape(phi)[0])
     return R_avg
 
-mrl = MRL(angle)
-print(mrl)
+#mrl = MRL(angle)
+#print(mrl)
 
 '''
 # <><><><><><><><> Find R_bar per system:
@@ -202,10 +215,31 @@ for unique_nsaid in np.nditer(unique_nsaids):
 np.savetxt('Rbar_values.txt', OUTPUT, fmt='%f')
 
 '''
+#=======================================================================================================================================================================
+#Find MRL using 2nd most likely galaxy
+#=======================================================================================================================================================================
 
-#=============================================================
+print("probability of second most likely host galaxy", str(host_two[0].columns['P_CEN0']))
+
+#Now create flat arrays of x and y coordinates by running the flatten function
+#Also create arrays of un-flattened RA and DEC to compare
+ra, dec, angle = [], [], []
+for k, dummy in enumerate(data_tables):
+    if host_two[0].columns["RA_CEN0"] == data_tables[k:k+1].columns["RA"]:
+        continue
+    else:
+        flatten_coord = flatten(host_two[0].columns["RA_CEN0"], host_two[0].columns["DEC_CEN0"], data_tables[k:k+1].columns["RA"], data_tables[k:k+1].columns["DEC"])
+        ra.append(flatten_coord[0])
+        dec.append(flatten_coord[1])
+        angle.append(flatten_coord[2])
+
+mrl = MRL(angle)
+print("Second most likely mrl ", str(mrl))
+
+#=======================================================================================================================================================================
 #search the data for largest cluster
-data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
+#=======================================================================================================================================================================
+"""data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
 satellite_num_array = []
 for tbl in data:
     tbl_next = next(data, None) #The None option still doesnt run smoothly
@@ -214,5 +248,5 @@ for tbl in data:
         IDV_next = tbl_next['ID'] == id
         IDV = tbl['ID'] == id
         satellite_num_array.append(np.count_nonzero(IDV) + np.count_nonzero(IDV_next))
-print(max(satellite_num_array))
+print(max(satellite_num_array))"""
     

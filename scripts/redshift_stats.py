@@ -52,7 +52,7 @@ counts, bin_edges = np.histogram(cat_set_z['Z_LAMBDA'], 20)
 
 fig = figure()
 ax = fig.gca()
-labels = ['Cluster Photo', ("Spectroscopic "+ str(round(percent, 3)) + " %")]
+labels = ['Cluster Photo', ("Spectroscopic "+ str(round(percent, 2)) + " %")]
 ax.hist([cat_set_z['Z_LAMBDA'], spec], bins= bin_edges, stacked=True, label = labels)
 #ax.hist(cat_set_z['Z_LAMBDA'],  bins=20, stacked=True, label = labels[0])
 #ax.hist(spec,  bins=20, stacked=True, label = labels[1])
