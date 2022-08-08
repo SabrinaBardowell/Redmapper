@@ -76,6 +76,10 @@ def choose_cluster(id):
     data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
     data_table = []
     for tbl in data:
+        if tbl == False:
+            return 0
+        else:
+            continue
         IDV = tbl['ID'] == id       
         if np.count_nonzero(IDV) > 0:
             data_table.append(tbl[IDV])
@@ -110,6 +114,25 @@ def choose_second_host(id):
     return data_table
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+'''
+def choose_cluster(id):
+        IDV = data[0]['ID'] == id
+            data_table = [dummy for dummy in data[0][IDV] if np.count_nonzero(IDV) > 0]
+                satellite_num = (np.count_nonzero(IDV))
+                    if bool(data_table)==True:
+                                return data_table, satellite_num
+
+                                for tbl in data:
+                                            IDV = tbl['ID'] == id
+                                                    #tbl_next = next(data, 0) #The None option still doesnt run smoothly #try zero
+                                                            #IDV_next = tbl_next['ID'] == id
+                                                                    data_table = [dummy for dummy in tbl[IDV] if np.count_nonzero(IDV) > 0]
+                                                                            satellite_num = (np.count_nonzero(IDV))
+                                                                                    if bool(data_table)==True:
+                                                                                                    data_tables = vstack(data_table)
+                                                                                                                return data_tables, satellite_num
+                                                                                                                    else:
+                                                                       continue'''
 
 def small_cluster(satellite_num):
     #search the data for a cluster with less satellites than satellite_num
@@ -117,7 +140,11 @@ def small_cluster(satellite_num):
     data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
     data_table = []
     for tbl in data:
-        tbl_next = next(data, None) #The None option still doesnt run smoothly
+        tbl_next = next(data, 0) #The None option still doesnt run smoothly
+        if tbl_next == 0:
+            return 0
+            break
+        print(type(tbl_next))
         for id in range(26111):
             IDV_next = tbl_next['ID'] == id
             IDV = tbl['ID'] == id
@@ -132,42 +159,50 @@ def small_cluster(satellite_num):
 #=======================================================================================================================================================================
 
 #Choose a small cluster and call for the host and the satellite data
-small_id = small_cluster(40)
+small_id = small_cluster(20)
 data_tables = choose_cluster(small_id)
-host_list = find_host(small_id)
-host_two = choose_second_host(small_id)
+print(type(data_tables))
+print(data_tables == None)
+if data_tables == None:
+    print('lol')
+else:
+    host_list = find_host(small_id)
+    host_two = choose_second_host(small_id)
 
 #Now create flat arrays of x and y coordinates by running the flatten function
 #Also create arrays of un-flattened RA and DEC to compare
 ra, dec, angle = [], [], []
 ra_curved, dec_curved = [], []
-for k, dummy in enumerate(data_tables):
-    if host_list[1] == data_tables[k:k+1].columns["RA"]:
-        continue
-    else:
-        flatten_coord = flatten(host_list[1], host_list[2], data_tables[k:k+1].columns["RA"], data_tables[k:k+1].columns["DEC"])
-        ra.append(flatten_coord[0])
-        ra_curved.append(data_tables[k:k+1].columns["RA"])
-        dec.append(flatten_coord[1])
-        dec_curved.append( data_tables[k:k+1].columns["DEC"])
-        angle.append(flatten_coord[2])
+if data_tables == None:
+    print('give up')
+else:
+    for k, dummy in enumerate(data_tables):
+        if host_list[1] == data_tables[k:k+1].columns["RA"]:
+            continue
+        else:
+            flatten_coord = flatten(host_list[1], host_list[2], data_tables[k:k+1].columns["RA"], data_tables[k:k+1].columns["DEC"])
+            ra.append(flatten_coord[0])
+            ra_curved.append(data_tables[k:k+1].columns["RA"])
+            dec.append(flatten_coord[1])
+            dec_curved.append( data_tables[k:k+1].columns["DEC"])
+            angle.append(flatten_coord[2])
 
-#Then plot them as data points on an ra vs dec graph
-fig = figure()
-ax = fig.gca()
-#ax.scatter(ra, dec)
-ax.scatter(ra_curved, dec_curved)
-#ax.scatter(0,0)
-ax.set_xlabel("RA")
-ax.set_ylabel("DEC")
-ax.grid(True, axis='both', linewidth=0.5)
-ax.scatter(host_list[1], host_list[2], color = 'red')
-ax.scatter(host_two[0].columns["RA_CEN0"], host_two[0].columns["DEC_CEN0"], color = 'green')
-ax.set_title("galaxy id: " + str(small_id)+" "+ str(host_list[1])+" "+ str(host_list[2]))
-ax.annotate("host", (host_list[1], host_list[2]))
-ax.annotate("host 2", ((host_two[0].columns["RA_CEN0"]+1), host_two[0].columns["DEC_CEN0"]))
+    #Then plot them as data points on an ra vs dec graph
+    fig = figure()
+    ax = fig.gca()
+    #ax.scatter(ra, dec)
+    ax.scatter(ra_curved, dec_curved)
+    #ax.scatter(0,0)
+    ax.set_xlabel("RA")
+    ax.set_ylabel("DEC")
+    ax.grid(True, axis='both', linewidth=0.5)
+    ax.scatter(host_list[1], host_list[2], color = 'red')
+    ax.scatter(host_two[0].columns["RA_CEN0"], host_two[0].columns["DEC_CEN0"], color = 'green')
+    ax.set_title("galaxy id: " + str(small_id)+" "+ str(host_list[1])+" "+ str(host_list[2]))
+    ax.annotate("host", (host_list[1], host_list[2]))
+    ax.annotate("host 2", ((host_two[0].columns["RA_CEN0"]+1), host_two[0].columns["DEC_CEN0"]))
 
-mpld3.show(fig)
+    mpld3.show(fig)
 
 #=======================================================================================================================================================================
 #CALCULATE MEAN RESULTANT LENGTH (MRL)

@@ -50,13 +50,18 @@ for s in cat_set_z['Z_SPEC']:
         continue
 counts, bin_edges = np.histogram(cat_set_z['Z_LAMBDA'], 20)
 
+plt.rc('font', family='serif')
+plt.rc('xtick', labelsize='x-small')
+plt.rc('ytick', labelsize='x-small')
+
 fig = figure()
 ax = fig.gca()
-labels = ['Cluster Photo', ("Spectroscopic "+ str(round(percent, 2)) + " %")]
-ax.hist([cat_set_z['Z_LAMBDA'], spec], bins= bin_edges, stacked=True, label = labels)
+print(percent)
+labels = ['Host Galaxy', ("Spectroscopic")]
+ax.hist([cat_set_z['Z_LAMBDA'], spec], bins= bin_edges, stacked=True, label = labels, color=['cadetblue', 'darksalmon'], edgecolor='black', histtype = 'stepfilled')
 #ax.hist(cat_set_z['Z_LAMBDA'],  bins=20, stacked=True, label = labels[0])
 #ax.hist(spec,  bins=20, stacked=True, label = labels[1])
-ax.legend()
+#ax.legend(loc='upper left')
 
 #ax2 = ax.twiny()
 #new_tick_locations = np.linspace(np.argmin(distance_array), np.argmax(distance_array), num = 10)
@@ -81,11 +86,12 @@ for num in range(len(cat_set_z['Z_LAMBDA'])):
         else:
             continue
 
-ax.errorbar(mid_point, counts, yerr= (error_array), fmt="o", color="r", label = "Error")
+ax.errorbar(mid_point, counts, yerr= (error_array), fmt="none", color="red", capsize = 5, label = "Error")
+ax.legend(loc='upper left')
 
-ax.set_xlabel("red shift")
-ax.set_ylabel("multiplicity")
-ax.set_title("Red Shift Distribution")
+ax.set_xlabel("Redshift (300-3600 Mpc)")
+ax.set_ylabel("Cluster Counts")
+ax.set_title("Red Shift Distribution of redMaPPer Catalogs")
 
 mpld3.show(fig)
 

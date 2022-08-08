@@ -125,7 +125,7 @@ def small_cluster(satellite_num):
 #SANITY CHECKS
 #=======================================================================================================================================================================
 
-'''#Choose a small cluster and call for the host and the satellite data
+#Choose a small cluster and call for the host and the satellite data
 small_id = small_cluster(40)
 data_tables = choose_cluster(small_id)
 host_list = find_host(small_id)
@@ -144,7 +144,7 @@ for k, dummy in enumerate(data_tables):
         ra_curved.append(data_tables[k:k+1].columns["RA"])
         dec.append(flatten_coord[1])
         dec_curved.append( data_tables[k:k+1].columns["DEC"])
-        angle.append(flatten_coord[2])'''
+        angle.append(flatten_coord[2])
 
 """#Then plot them as data points on an ra vs dec graph
 fig = figure()
@@ -174,8 +174,8 @@ def MRL(phi):
     R_avg = ((C_sum**2 + S_sum**2)**(0.5))/(np.shape(phi)[0])
     return R_avg
 
-#mrl = MRL(angle)
-#print("mrl value ", mrl)
+mrl = MRL(angle)
+print("mrl value ", mrl)
 
 #=======================================================================================================================================================================
 #Find MRL using 2nd most likely galaxy
@@ -263,9 +263,9 @@ zipped_coords = np.delete(zipped_coords, np.where(zipped_coords[:,2]==0), axis=0
 bootstrap_rbar_values = []
 
 z=0
+mrl_array = []
 #loop 1000 times
 while z <=10000:
-    print(z)
     random_integers = np.random.choice(range(len(zipped_coords)), size = len(zipped_coords))
 
     sample = []
@@ -278,10 +278,18 @@ while z <=10000:
         flatten_coord = flatten(host_list[1], host_list[2], sample[k][0], sample[k][1])
         angle.append(flatten_coord[2])
     mrl = MRL(angle)
-    #print(mrl)
+    mrl_array.append(mrl)
     bootstrap_rbar_values.append(mrl)
     z+=1
 
 error = np.std(bootstrap_rbar_values)
 print("bootstrap error ", error)
+
+fig = figure()
+ax = fig.gca()
+ax.hist(mrl_array, bins = 15)
+ax.set_xlabel("R-bar value")
+ax.set_title("MRL from bootstrap samples")
+
+mpld3.show(fig)
 

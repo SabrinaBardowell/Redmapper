@@ -59,28 +59,42 @@ def flatten(ra0,dec0,ra1,dec1):
 #data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
 #satellite_num, data_table = [], []
 
-def choose_cluster(id):
-    #give this function the cluster ID and it will return a data table with all rows of data for the satellites within the cluster
-    #Read in data table in csv format
-    #Use function to choose which cluster to access
-    data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
-    satellite_num, data_table = [], []
+data = ascii.read('data_files/redmapper_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
 
+def choose_cluster(id):
     for tbl in data:
         IDV = tbl['ID'] == id
         tbl_next = next(data, 0) #The None option still doesnt run smoothly #try zero
         IDV_next = tbl_next['ID'] == id
-        satellite_num.append(np.count_nonzero(IDV) + np.count_nonzero(IDV_next))
-        
-        if np.count_nonzero(IDV) > 0:
-            data_table.append(tbl[IDV])
+        data_table = [dummy for dummy in tbl[IDV] if np.count_nonzero(IDV) > 0]
+        satellite_num = (np.count_nonzero(IDV) + np.count_nonzero(IDV_next))
+        if bool(data_table)==True:
+            data_tables = vstack(data_table)
+            return data_tables, satellite_num
+        else:
+            continue
 
-    if bool(data_table)==True:
-        data_tables = vstack(data_table)
-        return data_tables, sum(satellite_num)
+cat_data = ascii.read('data_files/redmapper_catalog_table.csv', format='csv', guess=False, fast_reader={'chunk_size': 100 * 1000000, 'chunk_generator': True})
 
-    else:
-        print("What, no cluster?")
+def choose_cat_set(id):
+    #cat_set = []
+    for tbl in cat_data:
+        red_exists = tbl['Z_LAMBDA'] != 0
+        IDV = tbl['ID'] == id
+        cat_set = [trash for trash in tbl[IDV] if np.count_nonzero(red_exists)>0 and np.count_nonzero(IDV) > 0]
+        #red_exists = tbl['Z_LAMBDA'] != 0
+        #if np.count_nonzero(red_exists):
+        #    cat_set.append(tbl[red_exists])
+        if bool(cat_set) == True:
+            cat_set_z = vstack(cat_set)
+            print(cat_set_z)
+            return cat_set_z
+        else:
+            continue
+
+#print(choose_cat_set(2013)['Z_LAMBDA'][0])
+
+#print("done with cat stuff bs")
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -102,40 +116,6 @@ def MRL(phi):
     R_avg = ((C_sum**2 + S_sum**2)**(0.5))/(np.shape(phi)[0])
     return R_avg
 
-#mrl = MRL(angle)
-#print(mrl)
-
-'''
-# <><><><><><><><> Find R_bar per system:
-    
-nsaid, ang = np.loadtxt('nsaid_ang.txt', usecols=(0,1), unpack=True, dtype=float)
-
-OUTPUT = np.empty(shape=[0,1])
-
-unique_nsaids = np.unique(nsaid)
-
-for unique_nsaid in np.nditer(unique_nsaids):
-    theta_values = []
-    cos_theta_values = []
-    sin_theta_values = []
-    n=0
-                            
-    for nsa_id in np.nditer(nsaid):
-        if nsa_id == unique_nsaid:
-            theta_values.append(ang[n])
-            n += 1    
-                                                                                
-    for theta in theta_values:
-        cos_theta = np.cos(np.radians(theta))
-        cos_theta_values.append(cos_theta)
-        sin_theta = np.sin(np.radians(theta))    
-        sin_theta_values.append(sin_theta)
-                                                                                                              
-    R_bar = (np.sqrt(sum(cos_theta_values)**2 + sum(sin_theta_values)**2))/len(theta_values)
-    OUTPUT = np.append(OUTPUT, [R_bar], axis=0)
-np.savetxt('Rbar_values.txt', OUTPUT, fmt='%f')
-
-'''
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 #=======================================================================================================================================================================
@@ -148,24 +128,36 @@ ID = [2, 5]
 SAT_NUM = [2.0, 5.0]
 MRL = [2.0, 5.0]
 ERROR = [2.0, 5.0] 
-MRL_table = QTable([ID, SAT_NUM, MRL, ERROR], names=('ID', 'SAT_NUM', 'MRL', 'ERROR'))
+Z = [2.0, 5.0]
+MRL_table = QTable([ID, SAT_NUM, MRL, ERROR, Z], names=('ID', 'SAT_NUM', 'MRL', 'ERROR', 'REDSHIFT'))
 
 #Calculate MRL and append to table
 
 #angle = []
+print('outside', choose_cat_set(2013))
 
-for id_num in range(1, 10):
+for id_num in range(2013, 2014):
     print(id_num)
+    print(choose_cat_set(2013))
+
     angle = []
     cluster = choose_cluster(id_num)
-    #sat_num = cluster[1]
-    #data_rows = cluster[0]
+    #red = choose_cat_set(id_num)['Z_LAMBDA'][0]
+
     if bool(cluster) == False:
         continue
     else:
         data_rows = cluster[0]
         sat_num = cluster[1]
         host = find_host(id_num)
+        #cat_stuff = choose_cat_set(id_num)
+        #print(cat_stuff)
+        #red = cat_stuff['Z_LAMBDA'][0]
+        #for index, number in enumerate(cat_set_z):
+        #    if cat_set_z[index:index+1].columns['ID'] == id_num:
+        #        #print(cat_set_z[index:index+1])
+        #        red = cat_set_z[index:index+1].columns['Z_LAMBDA']
+        #red = cat_set_z[id_num:id_num+1].columns['Z_LAMBDA']
         for k, dummy in enumerate(data_rows):
             if host[1] == data_rows[k:k+1].columns["RA"]:
                 continue
@@ -177,31 +169,31 @@ for id_num in range(1, 10):
         R_avg = ((C_sum**2 + S_sum**2)**(0.5))/(np.shape(angle)[0])
 
         #bootstrap
-        for n in range(len(data_rows)):
-            if data_rows[n:n+1].columns["R"] == 0:
-                data_rows.remove_rows([n,n+1])
+        
+        zipped_coords = np.array(list(zip(np.array(data_rows.columns["RA"]), np.array(data_rows.columns["DEC"]), np.array(data_rows.columns["R"]))))
+        zipped_coords = np.delete(zipped_coords, np.where(zipped_coords[:,2]==0), axis=0)
+        bootstrap_rbar_values = []
 
-                RA_bs = np.array(data_rows.columns["RA"])
-                DEC_bs = np.array(data_rows.columns["DEC"])
-                coordinates_bs = np.array(list(zip(RA_bs, DEC_bs)))
+        z=0
+        mrl_array = []
+        while z <=10000:
+            random_integers = np.random.choice(range(len(zipped_coords)), size = len(zipped_coords))
+            sample = []
+            for i in random_integers:
+                sample.append(zipped_coords[i])
+                angles = []
+            for k, dummy in enumerate(sample):
+                flatten_coordinate = flatten(host[1], host[2], sample[k][0], sample[k][1])
+                angles.append(flatten_coordinate[2])
+            c_sum = sum(np.cos(np.radians(np.array(angles))))
+            s_sum = sum(np.sin(np.radians(np.array(angles))))
+            r_avg = ((c_sum**2 + s_sum**2)**(0.5))/(np.shape(angles)[0])
+            #mrl_array.append(r_avg)
+            bootstrap_rbar_values.append(r_avg)
+            z+=1
+        error = np.std(bootstrap_rbar_values)
 
-                mrl_array = []
-                #Repeat the following ~1000X
-                for x in range(5000):
-                    resample = np.random.choice(len(coordinates_bs), size = len(coordinates_bs))
-                    sample = []
-                    for i in resample:
-                        sample.append(coordinates_bs[i])
-                        #flatten and find MRL
-                        angle_stuff = []
-                    for k, dummy in enumerate(data_rows):
-                        flatten_coord = flatten(host[1], host[2], sample[k][0], sample[k][1])
-                        angle_stuff.append(flatten_coord[2])
-                    print(angle_stuff)
-                    mrl_array.append(MRL(angle_stuff))
-                    stan_dev = np.std(mrl_array)
-
-        MRL_table.add_row([id_num, sat_num, R_avg, stan_dev])
+        MRL_table.add_row([id_num, sat_num, R_avg, error, red])
 
 #Remove the dummy rows
 MRL_table.remove_rows([0, 1])
