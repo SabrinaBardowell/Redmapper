@@ -127,7 +127,7 @@ MRL_table = QTable([ID, SAT_NUM, MRL, ERROR, Z], names=('ID', 'SAT_NUM', 'MRL', 
 
 #Calculate MRL and append to table
 
-for id_num in range(1, 10000): #range(1, 215682):
+for id_num in range(1, 9608): #range(1, 215682):
     print(id_num)
     angle = []
     cluster = choose_cluster(id_num)
