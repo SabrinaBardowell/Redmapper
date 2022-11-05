@@ -9,11 +9,13 @@ from astropy.table import vstack
 from astropy.table import QTable, Table, Column
 from astropy.cosmology import WMAP9 as cosmo
 from matplotlib.pyplot import figure
+from mpl_toolkits import mplot3d
 import matplotlib.pyplot as plt
 import mpld3
 
 data = ascii.read('data_files/complete_MRL_table.csv', format = 'csv')
 
+'''
 #Sat number plot
 line = np.polyfit(data['SAT_NUM'], data['MRL'], 3)
 errline = np.polyfit((data['SAT_NUM']+data['ERROR'])*1.2,  data['MRL'], 5)
@@ -65,4 +67,37 @@ ax.set_title("Mean Resultant Length as a Function of Redshift")
 ax.legend()
 
 mpld3.show(fig)
+'''
+
+#hist of sat num
+fig = figure()
+ax = fig.gca()
+ax.hist(data['SAT_NUM'])
+
+ax.set_xlabel("Satellite Number")
+ax.set_ylabel("Counts")
+ax.set_title("Satellite Number Histogram")
+
+mpld3.show(fig)
+
+#sat num vs redshift
+
+fig = figure()
+ax = fig.gca()
+ax.scatter(data['REDSHIFT'], data['SAT_NUM'])
+
+ax.set_xlabel("Redshift")
+ax.set_ylabel("Satellite Number")
+ax.set_title("Satellites vs redshift")
+
+mpld3.show(fig)
+
+# Sat num, redshift, and mrl
+
+'''fig = figure()
+ax = plt.axes(projection='3d')
+ax.scatter(data['REDSHIFT'], data['MRL'], data['SAT_NUM'], cmap='viridis', edgecolor='none')
+
+mpld3.show(fig)
+'''
 

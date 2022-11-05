@@ -19,8 +19,8 @@ D = [2.0, 5.0]
 PTable = QTable([A,B,C,D], names=('SAT_NUM', '90', '95', '99'))
 
 idk_array = []
-#for m in range(20, 350):
-for m in [20,30,100,200,300]:
+for m in range(20, 350):
+#for m in [20,30,100,200,300]:
     print(m)
     MRL_array = [0]*(m*1000)
 
@@ -34,7 +34,6 @@ for m in [20,30,100,200,300]:
         S_sum = sum(np.sin(np.array(angles)))
         R_avg = ((C_sum**2 + S_sum**2)**(0.5))/(np.shape(angles)[0])
         MRL_array[i] = R_avg
-    print(np.mean(MRL_array))
     n, bins, patches = plt.hist(MRL_array, bins = 10, density=True)
     x_points = []
     for x in range(len(bins)-1):
@@ -54,13 +53,13 @@ for m in [20,30,100,200,300]:
 PTable.remove_rows([0, 1])
 print(PTable)
 
-#astropy.io.ascii.write(PTable, 'data_files/Percentiles.csv', format='csv', overwrite=False)
+astropy.io.ascii.write(PTable, 'data_files/Percentiles.csv', format='csv', overwrite=True)
 
-fig = figure()
+'''fig = figure()
 ax = fig.gca()
 ax.set_xlim(0,1)
 #ax.set_ylim(0,1)
-ax.hist(MRL_array, bins = 10, density=True)#, weights=weights)
+#ax.hist(MRL_array, bins = 10, density=True)#, weights=weights)
 #ax.plot(even_axis, prob_line(even_axis))
 ax.plot(idk_array[0][1], idk_array[0][0](idk_array[0][1]), label = '20')
 ax.plot(idk_array[1][1], idk_array[1][0](idk_array[1][1]), label = '30')
@@ -72,5 +71,5 @@ ax.set_xlabel("MRL")
 ax.set_ylabel("Multiplicity")
 #ax.set_title("")
 
-mpld3.show(fig)
+mpld3.show(fig)'''
 
